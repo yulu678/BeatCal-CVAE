@@ -10,8 +10,6 @@ The method combines beatwise rhythm innovations, explicit RR-interval calibratio
 
 This repository provides the model implementation, data preparation tools, training and evaluation scripts, baseline workflows, ablation studies, and selected experimental summaries.
 
-**Release status:** Research code in preparation. The V5.3 curriculum model is the main model identified in the earlier paper packaging document. The precise manuscript configuration and checkpoint for the subsequent RR-corrected experiments remain to be verified before public release. Commands below distinguish documented workflows from examples requiring a verified checkpoint or configuration.
-
 ## 2. Model Architecture
 
 The physiological conditioning vector comprises five quantities:
@@ -24,9 +22,7 @@ The physiological conditioning vector comprises five quantities:
 | `amplitude_mv` | ECG amplitude (mV) |
 | `noise_mv` | Noise level (mV) |
 
-The framework combines morphology and rhythm latent representations, beatwise rhythm innovations, window-aware RR calibration, dynamic supervision of successive intervals, and structured synthesis of ventricular morphology (QRS/T), fibrillatory waves, baseline variation, and noise. RR calibration operates before waveform synthesis. The model implementations are located in [`src/af_pinn_gen/models/`](src/af_pinn_gen/models/), with loss functions in [`src/af_pinn_gen/losses.py`](src/af_pinn_gen/losses.py).
-
-<!-- Insert the verified final manuscript architecture figure using a relative image path. -->
+The V5.3 curriculum and RR-calibration YAML configurations specify 32-dimensional morphology and 16-dimensional rhythm latents, five conditioning dimensions, hidden width 256, depth 6, three f-wave components and at most 48 candidate rhythm intervals. The 48 candidates are not the number of complete intervals in every 10-second window. The framework combines morphology and rhythm latent representations, beatwise rhythm innovations, window-aware RR calibration, dynamic supervision of successive intervals, and structured synthesis of ventricular morphology (QRS/T), fibrillatory waves, baseline variation, and noise. RR calibration operates before waveform synthesis. The model implementations are located in [`src/af_pinn_gen/models/`](src/af_pinn_gen/models/), with loss functions in [`src/af_pinn_gen/losses.py`](src/af_pinn_gen/losses.py).
 
 ## 3. Repository Structure
 
@@ -49,9 +45,8 @@ BeatCal-CVAE/
 ├── workspace/projects/
 │   └── beatcal-review-experiments/ # Supplementary experiment scripts
 ├── results/                      # Selected archived outputs
-├── PAPER_EXPERIMENTS.md           # Earlier V4 experiment protocol
-├── COMPARISON_EXPERIMENTS.md      # Baseline experiment instructions
-├── FINAL_PAPER_PACKAGE.md         # Earlier V5.3 result packaging workflow
+├── rr_fix_manifest.json          # RR target correction provenance
+├── dynamic_comparison_manifest.json # Historical comparison provenance
 ├── requirements.txt
 ├── requirements_external_baselines.txt
 ├── pyproject.toml
@@ -62,13 +57,31 @@ The runtime directories `data/` and `runs/` are created locally during data prep
 
 ## 4. Installation
 
-Run the following commands from the repository root. Python 3.10 is the version used in the original setup instructions. A CUDA-enabled PyTorch installation and a compatible GPU are recommended; the original instructions recommend at least 12 GB of GPU memory. Exact PyTorch and CUDA versions for the final runs should be recorded before release.
+### 4.1 Recorded server environment
+
+The following environment was inspected on the research server on December 9, 2026. It documents the currently available environment.
+
+| Component | Recorded configuration |
+| --- | --- |
+| Operating system | Linux |
+| Python | 3.10.20 |
+| PyTorch | 2.3.1+cu121 |
+| CUDA version reported by PyTorch | 12.1 |
+| CUDA available | Yes |
+| GPU hardware available | 2 × NVIDIA GeForce RTX 4090 (24 GB VRAM each) |
+| NVIDIA driver | 595.112.07 |
+| CUDA version reported by `nvidia-smi` | 13.2 (driver-supported version, not the PyTorch build version) |
+
+### 4.2 Installation
+
+Run the following commands from the repository root. A CUDA-enabled PyTorch installation and a compatible GPU are recommended; the original instructions recommend at least 12 GB of GPU memory. Use a PyTorch 2.3.1 CUDA 12.1 build to match the recorded server environment, and verify the installed dependencies against the project requirements.
 
 ```bash
-conda create -n beatcal python=3.10 -y
+conda create -n beatcal python=3.10.20 -y
 conda activate beatcal
 python -m pip install --upgrade pip
-python -m pip install -e .
+# Install a CUDA 12.1 build of PyTorch 2.3.1 using the official PyTorch instructions.
+python -m pip install -e ".[dev]"
 ```
 
 Alternatively, on Windows PowerShell:
@@ -80,7 +93,7 @@ python -m pip install --upgrade pip
 python -m pip install -e .
 ```
 
-The core dependencies are listed in `requirements.txt` and `pyproject.toml`. For external baseline dependencies, inspect `requirements_external_baselines.txt` and `scripts/setup_external_baselines.sh` before running the corresponding experiments. Some external models may require separate environments or upstream source code not included in this snapshot.
+The core dependencies are listed in `requirements.txt` and `pyproject.toml`. They specify minimum versions rather than an exact lockfile. In particular, the declared requirement is `torch>=2.2`, so a generic installation does not enforce PyTorch 2.3.1. See the [PyTorch previous versions installation guide](https://pytorch.org/get-started/previous-versions/) for the matching CUDA build. For external baseline dependencies, inspect `requirements_external_baselines.txt` and `scripts/setup_external_baselines.sh` before running the corresponding experiments. Some external models may require separate environments or upstream source code not included in this snapshot.
 
 ## 5. Datasets and Preprocessing
 
@@ -94,7 +107,7 @@ The original experimental protocol specifies the following dataset roles:
 | [MIT-BIH Atrial Fibrillation Database (AFDB)](https://physionet.org/content/afdb/1.0.0/) | 250 Hz | External AF generation evaluation | `data/raw/afdb` |
 | [PhysioNet/CinC Challenge 2017](https://physionet.org/content/challenge-2017/1.0.0/) | 300 Hz | Downstream AF/Normal classification and augmentation | `data/raw/cinc2017` |
 
-Raw and processed ECG recordings are not redistributed with the repository. Obtain the data from the official providers, comply with their terms, and cite the original dataset publications. The original protocol assigns AFDB to external evaluation rather than generator training; verify that the final experiment manifests and manuscript use the same partitioning and model-selection protocol.
+Raw and processed ECG recordings are not redistributed with the repository. Obtain the data from the official providers, comply with their terms, and cite the original dataset publications.
 
 ### 5.2 Download
 
@@ -132,27 +145,96 @@ for dataset in ltafdb afdb cinc2017; do
 done
 ```
 
-Inspect the generated `manifest.json` files under `data/processed/` to verify recording and window counts and the absence of overlap between record-level partitions. The final release should provide the exact manifests or a non-identifying split specification, where permitted.
+Inspect the generated `manifest.json` files under `data/processed/` to verify recording and window counts and the absence of overlap between record-level partitions.
+
+### 5.4 RR dynamic supervision targets
+
+The V5 protocol adds RMSSD, pNN50, RR lag-1, successive-RR-difference standard deviation and valid-RR-count targets. The historical target filenames were `rhythm_targets.npy` and `rhythm_target_names.npy`. The later supplementary runner explicitly requires `rhythm_targets_v2.npy` and `rhythm_target_names_v2.npy` for the training and validation splits. Do not rename historical files to satisfy this requirement: the current target schema must be generated by compatible code.
+
+The documented preparation command is:
+
+```bash
+python scripts/prepare_rhythm_targets.py \
+  --root data/processed/ltafdb --splits train val test
+```
+
+Verify the actual outputs and schema using the current `prepare_rhythm_targets.py` and `signal_features.py` before starting the corrected experiments.
 
 ## 6. Model Training
 
-The generic training entry point is `afpinn-train` (or `python -m af_pinn_gen.train`). The source tree contains several generations of the model, including exploratory MVP configurations, V4 hard calibration, V5.3 beatwise rhythm modeling, and subsequent morphology experiments.
+Run the commands below from the repository root in the activated Python environment. They use separate `runs/reproduction/` directories to avoid replacing archived research outputs. Inspect configuration paths, check available GPUs with `nvidia-smi`, and ensure sufficient storage before launching training. A dry-run prints commands without training.
 
-The main V5.3 curriculum configuration and launcher present in the source tree are:
+### 6.1 Training configuration
 
-- `configs/paper_v5_3_curriculum.yaml`
-- `scripts/run_v5_3_curriculum.py`
+The supplied `configs/paper_v5_3_curriculum.yaml` and `configs/beatcal_rr_calibration_ablation.yaml` share the following defaults:
 
-Inspect the supported arguments:
+| Parameter | Value |
+| --- | --- |
+| Training dataset | Processed LTAFDB |
+| ECG duration / sampling rate | 10 s / 250 Hz |
+| Morphology / rhythm latent dimensions | 32 / 16 |
+| Hidden width / configured depth | 256 / 6 |
+| Candidate rhythm intervals | 48 |
+| Rhythm mode | `beatwise_rpeak_offset_calibrated_integrated` |
+| Maximum epochs | 30 |
+| Training batch size | 16 |
+| Learning rate | 5e-5 |
+| Weight decay | 1e-4 |
+| Gradient clipping | 5.0 |
+| Automatic mixed precision | Enabled |
+| Checkpoint selection start epoch | 10 |
+| Early-stopping patience | 15 |
+| Generation batch size | 32 |
+| Default generation sample count | 2,000 |
 
-```bash
-python -m af_pinn_gen.train --help
-python scripts/run_v5_3_curriculum.py --help
+The curriculum configuration assigns the four dynamic loss weights as RMSSD 0.10, pNN50 0.05, lag-1 0.20 and successive-RR-difference standard deviation 0.10.
+
+### 6.2 Prerequisite: matched V4 initialization
+
+The curriculum and both paired/supplementary launchers require the following same-seed V4 checkpoints:
+
+```text
+runs/paper_ablations/full/seed_42/best.pt
+runs/paper_ablations/full/seed_123/best.pt
+runs/paper_ablations/full/seed_2026/best.pt
 ```
 
-The earlier packaging workflow uses `runs/paper_v5_3_curriculum/rpeak_offset_full/seed_42/` for its representative generated samples. Later archived experiments include `paper_v5_3_curriculum_rrfixed` and dedicated RR calibration ablations. The original README does not contain their final launch commands or initialization dependencies. Do not substitute the earlier `configs/mvp.yaml` training command for the final BeatCal-CVAE training protocol.
+These checkpoints are not included in the source snapshot. Restore verified checkpoints or reproduce the historical V4 full-model runs using the following launcher commands:
 
-<!-- Before public release: insert the exact final training commands for seeds 42, 123 and 2026, including config overrides, training stages, initialization checkpoints and model-selection criteria. -->
+```bash
+python scripts/run_ablation.py --dry-run --device cuda
+python scripts/run_ablation.py --seeds 42 123 2026 --device cuda --skip-completed
+```
+
+The second command launches the historical multi-arm experiment suite, not just the full model. Check that the historical code/configuration is compatible with the intended V4 checkpoints before using it.
+
+### 6.3 V5.3 curriculum and dynamic-supervision comparison
+
+The curriculum launcher fine-tunes both `rpeak_offset_full` and `rpeak_offset_no_dynamic_loss` from the V4 checkpoint with the same seed. The no-dynamic arm sets the four dynamic loss weights to zero. The two arms share the remaining configuration and initialization protocol.
+
+```bash
+python scripts/run_v5_3_curriculum.py \
+  --config configs/paper_v5_3_curriculum.yaml \
+  --runs-root runs/reproduction/v5_3_curriculum \
+  --experiments rpeak_offset_full rpeak_offset_no_dynamic_loss \
+  --seeds 42 123 2026 --epochs 30 --device cuda --dry-run
+```
+
+After checking the printed commands and preparing the current rhythm targets and matched V4 weights, remove `--dry-run` to train. In a new output directory this launches six training jobs sequentially. The launcher automatically resumes from an incomplete run's `latest.pt` if present; keep separate directories for different code and target versions. `--skip-completed` is available for completed runs.
+
+Evaluate the resulting models using the documented V5.3 evaluator:
+
+```bash
+python scripts/evaluate_v5_3.py \
+  --runs-root runs/reproduction/v5_3_curriculum \
+  --experiments rpeak_offset_full rpeak_offset_no_dynamic_loss \
+  --seeds 42 123 2026 \
+  --afdb-root data/processed/afdb \
+  --ltafdb-root data/processed/ltafdb \
+  --num-samples 2000 --device cuda
+```
+
+The archive `paper_v5_3_curriculum_rrfixed` indicates a later experiment, but the exact command and source snapshot for that historical run are not established by the supplied curriculum launcher alone.
 
 ## 7. Conditional ECG Generation
 
@@ -183,6 +265,16 @@ afpinn-generate --checkpoint "$CHECKPOINT" \
 
 ### 7.3 Custom conditions
 
+The two inspected V5.3 YAML configurations define the following condition ranges (configuration limits, not clinical recommendations):
+
+| Field | Configured range |
+| --- | --- |
+| `mean_hr` | 35–220 bpm |
+| `rr_cv` | 0–0.60 |
+| `fwave_hz` | 3–12 Hz |
+| `amplitude_mv` | 0.05–5 mV |
+| `noise_mv` | 0–0.50 mV |
+
 Prepare `my_conditions.csv` with the following header, followed by rows of valid numerical target conditions:
 
 ```csv
@@ -195,7 +287,7 @@ afpinn-generate --checkpoint "$CHECKPOINT" \
   --conditions my_conditions.csv
 ```
 
-The original generation workflow stores ECG waveforms and component/state information for analysis. Inspect `python -m af_pinn_gen.generate --help` to confirm the options and valid conditioning ranges for the selected checkpoint. These commands demonstrate the documented interface; the manuscript's exact matched-condition sampling protocol must be verified separately.
+The original generation workflow stores ECG waveforms and component/state information for analysis. Inspect `python -m af_pinn_gen.generate --help` to confirm the options and valid conditioning ranges for the selected checkpoint.
 
 ## 8. Evaluation Metrics
 
@@ -236,9 +328,11 @@ This is an illustrative adaptation of the documented rhythm analysis command, no
 
 ## 9. Baseline Comparisons
 
-The source tree contains implementations or interfaces for CVAE, WGAN-GP, AF-ECGSYN, Pulse2Pulse and SSSD-ECG. The exact baseline roster and model settings should match the manuscript.
+An earlier independent external-model comparison included AF-ECGSYN, Pulse2Pulse GAN, SSSD-ECG and the proposed CVAE-PINN/BeatCal-CVAE. The historical `plain_cvae`, `no_pinn`, `no_rr_calibration`, `no_fwave` and no-dynamic variants are ablations in that protocol. The in-house conditional WGAN-GP was a separate development comparison in that earlier protocol.
 
-For example, the original README documents the AF-ECGSYN generation command:
+The documented comparison protocol uses LTAFDB for training, AFDB external for evaluation, 10-second single-lead ECGs at 250 Hz, 2,000 matched AFDB conditions and seeds 42, 123 and 2026. Use the same evaluation implementation across methods.
+
+AF-ECGSYN can be generated without neural training:
 
 ```bash
 mkdir -p runs/baselines
@@ -246,31 +340,86 @@ python scripts/generate_ecgsyn.py \
   --output runs/baselines/ecgsyn_af.npz --num-samples 2000
 ```
 
-Other comparison workflows are described in [`COMPARISON_EXPERIMENTS.md`](COMPARISON_EXPERIMENTS.md) and implemented in `scripts/run_lightweight_comparisons.py`, `scripts/run_external_paper_comparison.py`, and `scripts/evaluate_comparison_baselines.py`. External model code and weights must be obtained in accordance with upstream licenses. Confirm the dependencies and precise evaluation protocol before running these workflows.
+The historical matched-condition ECGSYN evaluation uses the following interface (the referenced condition files must exist):
+
+```bash
+python scripts/evaluate_comparison_baselines.py \
+  --baselines ecgsyn \
+  --condition-root runs/paper_v5_3_curriculum/rpeak_offset_full \
+  --seeds 42 123 2026 --maximum 2000 --device cuda
+```
+
+Other comparison entry points in the source tree include `scripts/run_lightweight_comparisons.py`, `scripts/run_external_paper_comparison.py` and `scripts/run_server_lite_suite.py`. Do not redistribute third-party code or weights without checking their licenses.
 
 ## 10. Ablation Studies
 
-The BeatCal-CVAE-specific ablations examine RR hard calibration and dynamic rhythm supervision. Relevant files include:
+### 10.1 Dynamic supervision
 
-| File | Purpose |
+Use Section 6.3 for the paired V5.3 curriculum comparison. It disables `loss.rhythm_rmssd`, `loss.rhythm_pnn50`, `loss.rhythm_lag1` and `loss.rhythm_delta_std` together while retaining the same-seed initialization. A separate later comparison script is present at `scripts/compare_beatcal_dynamic_ablation.py`.
+
+### 10.2 RR hard calibration
+
+`configs/beatcal_rr_calibration_ablation.yaml` and `scripts/run_beatcal_rr_calibration_ablation.py` define a paired final-architecture comparison between `full` (`model.rr_hard_calibration=true`) and `no_rr_hard_calibration` (`false`). The runner requires current adjacency-preserving train/validation targets and matched V4 initialization. It records hashes of the configuration, initialization weights, targets and relevant source files and rejects incompatible resumes.
+
+The default seed list in this launcher is only `42`. The following example explicitly requests the three seeds used by the broader experimental protocol.
+
+```bash
+python scripts/run_beatcal_rr_calibration_ablation.py \
+  --variants full no_rr_hard_calibration \
+  --seeds 42 123 2026 --epochs 30 --num-samples 2000 \
+  --runs-root runs/reproduction/rr_calibration \
+  --device cuda --dry-run
+```
+
+Before training, select an available physical GPU based on `nvidia-smi`. For example, **only if GPU 0 is available**:
+
+```bash
+export CUDA_VISIBLE_DEVICES=0
+python scripts/run_beatcal_rr_calibration_ablation.py \
+  --variants full no_rr_hard_calibration \
+  --seeds 42 123 2026 --epochs 30 --num-samples 2000 \
+  --runs-root runs/reproduction/rr_calibration \
+  --device cuda --stages train evaluate
+```
+
+The launcher calls `evaluate_v5_3.py` for the evaluation stage without reusing its historical evaluation caches via `--skip-existing`. For verified completed runs, `--skip-completed` is supported; for incomplete runs, `--resume` requires matching manifests and existing checkpoints. Do not change seeds, configuration or target schema within an existing experiment directory.
+
+### 10.3 Supplementary experiment suite
+
+The controller `workspace/projects/beatcal-review-experiments/server_suite.py` supports five variants:
+
+| Variant | Controller configuration |
 | --- | --- |
-| `configs/beatcal_rr_calibration_ablation.yaml` | RR-calibration ablation configuration |
-| `scripts/run_beatcal_rr_calibration_ablation.py` | RR-calibration ablation launcher |
-| `scripts/compare_beatcal_dynamic_ablation.py` | Dynamic-supervision comparison |
-| `tests/test_beatcal_no_rr_calibration.py` | RR-calibration regression test |
+| `full_legacy` | Historical time-grid loss definition |
+| `full_beat_cv` | Beat-uniform loss definition |
+| `fixed_only` | Fixed-only variant (implemented by the supplementary runtime) |
+| `learned_only` | Learned-only variant (implemented by the supplementary runtime) |
+| `no_dynamic` | Four dynamic rhythm loss weights set to zero |
+
+The controller defaults to the first four variants; `no_dynamic` is opt-in. Its `all` stage performs training and generation, not complete metric evaluation.
+
+Required companion files in the same directory: `base_config.yaml`, `review_runtime.py`, `train_entry.py`, and `server_generate.py`. Preflight requires matched V4 checkpoints, the current version-2 rhythm targets, at least 10 GiB free disk, CUDA, exactly one explicitly selected numeric GPU index, and at least 4 GiB free GPU memory on that GPU.
+
+After checking `nvidia-smi`, select an available GPU (0 is only an example):
 
 ```bash
-python scripts/run_beatcal_rr_calibration_ablation.py --help
-python scripts/compare_beatcal_dynamic_ablation.py --help
+export CUDA_VISIBLE_DEVICES=0
+python workspace/projects/beatcal-review-experiments/server_suite.py \
+  --project-root "$PWD" --output runs/reproduction/review_suite \
+  --stage preflight --seeds 42 123 2026
 ```
 
-For the earlier V4 ablation protocol, see [`PAPER_EXPERIMENTS.md`](PAPER_EXPERIMENTS.md). Its documented dry-run command is:
+If preflight passes and the necessary companion files are verified, the corresponding training/generation example is:
 
 ```bash
-python scripts/run_ablation.py --dry-run --device cuda
+python workspace/projects/beatcal-review-experiments/server_suite.py \
+  --project-root "$PWD" --output runs/reproduction/review_suite \
+  --stage all --seeds 42 123 2026 \
+  --variants full_legacy full_beat_cv fixed_only learned_only \
+  --epochs 30 --number 2000 --batch-size 16 --device cuda
 ```
 
-The V4 experiments (`plain_cvae`, `no_pinn`, `no_rr_calibration`, `no_fwave`, `full`) are historical comparisons and should not be conflated with the subsequent BeatCal-CVAE-specific ablations. Final ablation launch commands and the corresponding archived results require verification before release.
+Use only the seeds and variants required by the intended experiment. The script stores configuration and data/source hashes and generates matched conditions for all selected variants. It also requests `train` and `non_grid` generation modes for the two full variants and creates an `iid_random` comparison from `full_legacy`. The downstream evaluation/aggregation scripts and historical result manifests have not been inspected, so this is a controller-level reproduction example rather than the complete manuscript supplement protocol.
 
 ## 11. Downstream Classification Experiments
 
@@ -298,17 +447,33 @@ python scripts/run_tstr_multiseed.py \
   --seeds 42 123 2026 --epochs 25 --device cuda
 ```
 
-This is an interface example, not the full manuscript protocol. The earlier paper workflow uses 4,000 generated AF samples for its V4 downstream experiment; confirm the final sample counts, generator seeds, classifier splits and augmentation settings before reproducing reported results. Report AUROC, macro-F1, sensitivity and specificity according to the verified analysis protocol.
+This is an interface example, not the full manuscript protocol. The earlier paper workflow uses 4,000 generated AF samples for its V4 downstream experiment.
 
 ## 12. Experimental Results
 
 Selected outputs were copied from the research workspace into `results/`. The earlier V5.3 paper package includes V4/V5.3 comparisons, dynamic-supervision ablations, downstream classification tables and waveform/rhythm figures. Later RR-corrected and supplementary results are archived separately where summary files were available.
 
-The earlier packaging workflow is described in [`FINAL_PAPER_PACKAGE.md`](FINAL_PAPER_PACKAGE.md). Its output directory was originally `runs/final_paper_package/`; the release snapshot archives selected tables and figures under `results/final_paper_package/`.
+The earlier packaging workflow used the output directory `runs/final_paper_package/`; the release snapshot archives selected tables and figures under `results/final_paper_package/`.
 
-The older package also describes V5.4.1b as a supplementary morphology sensitivity experiment, not the main three-generator-seed V5.3 model. Do not combine single-generator-seed sensitivity results with formal multi-seed comparisons as if they shared the same statistical design.
+The older package also describes V5.4.1b as a supplementary morphology sensitivity experiment, not the main three-generator-seed V5.3 model.
 
-<!-- Insert only the final manuscript-verified tables, figure links and metric values here. The current source material does not identify every final result file. -->
+Candidate archived result directories (where present in the staged snapshot) include `results/paper_v5_3_curriculum_rrfixed/`, `results/beatcal_dynamic_comparison_rrfixed/`, `results/beatcal_rr_calibration_ablation_20261102/` and `results/beatcal_review_supplement_20261103/`. Nested results, run manifests and checkpoints may be absent. The following values are reported in the manuscript (not newly computed from the archived files in this repository).
+
+### 12.1 Selected manuscript results
+
+| Evaluation | Metric | Reported result |
+| --- | --- | ---: |
+| AFDB-matched conditions | HR MAE (bpm) | 1.819 ± 0.406 |
+| AFDB-matched conditions | RR-CV MAE | 0.030 ± 0.009 |
+| AFDB-matched conditions | Dominant f-wave frequency MAE (Hz) | 0.012 ± 0.005 |
+| AFDB-matched conditions | Joint three-target attainment at the reference tolerances | 84.5% |
+| Rhythm dynamics | RMSSD Wasserstein distance (ms) | 15.451 ± 9.456 |
+| Rhythm dynamics | Seven-dimensional rhythm coverage | 0.925 ± 0.018 |
+| CinC2017, 10% real training data | Real-data baseline macro-F1 | 0.799 |
+| CinC2017, 10% real training data | BeatCal-CVAE augmentation macro-F1 | 0.848 ± 0.005 |
+| CinC2017, 10% real training data | Paired macro-F1 gain over real-AF oversampling | 0.018 ± 0.005 |
+
+These values follow the manuscript's specified evaluation protocols and are not interchangeable with results from alternative ablation or sensitivity-analysis settings. The downstream results describe augmentation under the fixed record split and AFDB-conditioned synthesis protocol; the observed mean ranking does not establish statistically significant superiority over every competing generator.
 
 ## 13. Reproducibility
 
@@ -320,9 +485,9 @@ The `tests/` directory contains model, configuration, calibration, rhythm evalua
 python -m pytest tests/test_config.py tests/test_model.py tests/test_beatcal_no_rr_calibration.py
 ```
 
-The supplementary experiment launcher is located under `workspace/projects/beatcal-review-experiments/` in the source snapshot. Review its dependencies and machine-specific paths before use.
+The supplementary experiment launcher and prerequisites are documented in Section 10.3. Consult the latest run manifests and source hashes when reproducing these experiments.
 
-Before the public release, verify the exact final configuration and checkpoint for each seed, record-level split manifests, software and hardware versions, all training/generation/evaluation commands, external baseline dependencies, and the correspondence between archived results and manuscript tables. A clean-environment reproduction has not yet been verified for this release snapshot.
+Exact historical checkpoint provenance, record-level split manifests, software versions used in every run, external baseline dependencies, and the mapping of archived results to manuscript tables remain to be fully documented. A clean-environment reproduction has not yet been verified for this source-code snapshot.
 
 ## 14. Citation
 
@@ -330,8 +495,10 @@ If you use this work, please cite the associated manuscript:
 
 *Beatwise Hard-Calibrated Conditional VAE for Physiologically Controllable Atrial Fibrillation ECG Synthesis.*
 
-<!-- Add author names, publication venue, year, DOI and BibTeX after verification. -->
+Yulu Chang, Yonghong Xu, Quansheng Xu, Xianyou Zeng, and Ruxue Bai. Manuscript, 2026.
+
+Publication details and DOI will be added when available.
 
 ## 15. License
 
-No open-source license has been selected for this draft repository. A license should be agreed upon by the authors or relevant rights holders before public distribution. Third-party components and datasets remain subject to their respective terms. This repository is intended for research use.
+No open-source license has been specified for this repository. Third-party components and datasets remain subject to their respective terms. No permission to redistribute or reuse the authors’ code beyond applicable law is granted by this README alone.
