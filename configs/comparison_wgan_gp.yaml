@@ -1,0 +1,33 @@
+seed: 42
+experiment_name: conditional_wgan_gp
+output_dir: runs/comparison_baselines/wgan_gp/seed_42
+
+data:
+  root: data/processed/ltafdb
+  target_fs: 250
+  duration_seconds: 10.0
+  amplitude_scale_mv: 5.0
+  condition_ranges:
+    mean_hr: [35.0, 220.0]
+    rr_cv: [0.0, 0.60]
+    fwave_hz: [3.0, 12.0]
+    amplitude_mv: [0.05, 5.0]
+    noise_mv: [0.0, 0.50]
+
+model:
+  latent_dim: 64
+  condition_dim: 5
+  generator_channels: 256
+  critic_channels: 32
+
+train:
+  epochs: 50
+  batch_size: 32
+  learning_rate: 0.0001
+  betas: [0.0, 0.9]
+  critic_steps: 5
+  gradient_penalty: 10.0
+  critic_drift: 0.001
+  num_workers: 0
+  validation_samples: 256
+  validation_batch_size: 64

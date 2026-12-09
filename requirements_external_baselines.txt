@@ -1,0 +1,7 @@
+# Dependencies required by the official SSSD-ECG implementation.
+# Pulse2Pulse is imported only for its official model definitions and therefore
+# does not require its optional wandb/torchvision training stack.
+einops>=0.6
+opt-einsum>=3.3
+pytorch-lightning>=1.9,<3
+

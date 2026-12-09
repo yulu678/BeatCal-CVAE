@@ -1,0 +1,30 @@
+# V5.4.1b is a deterministic calibration layer on the completed V5.4 model.
+# It introduces no trainable tensor and never reads AFDB while fitting.
+experiment_name: v5_4_1b_hard_qrs_screen
+output_dir: runs/paper_v5_4_1b_qrs/screen/seed_42
+
+calibration:
+  split: train
+  qrs_target_file: qrs_morphology_targets.npy
+  num_bins: 11
+  lower_quantile: 0.01
+  upper_quantile: 0.99
+
+model:
+  # These bounds prevent low-amplitude under-correction and high-tail blow-up.
+  hard_qrs_calibration_scale_mv: 5.0
+  hard_qrs_calibration_min_gain: 0.50
+  hard_qrs_calibration_max_gain: 3.0
+  hard_qrs_calibration_baseline_window: 101
+
+  # Explicitly disable the failed V5.4.1 learned boost and ventricular-only
+  # polarity head.  V5.4 gain/f-wave adapters remain unchanged.
+  ventricular_correction_gain_max: 1.0
+  ventricular_polarity_mode: fixed_positive
+
+generation:
+  num_samples: 2000
+  batch_size: 32
+  # Lead direction is a nuisance convention.  Flip the entire additive ECG,
+  # never the ventricular component alone, using a reproducible latent sign.
+  global_lead_polarity: symmetric_latent

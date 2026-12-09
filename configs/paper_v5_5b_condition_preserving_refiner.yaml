@@ -1,0 +1,126 @@
+seed: 42
+experiment_name: v5_5b_condition_preserving_refiner_screen
+output_dir: runs/paper_v5_5b_condition_preserving_refiner/seed_42
+
+data:
+  root: data/processed/ltafdb
+  target_fs: 250
+  duration_seconds: 10.0
+  amplitude_scale_mv: 5.0
+  condition_ranges:
+    mean_hr: [35.0, 220.0]
+    rr_cv: [0.0, 0.60]
+    fwave_hz: [3.0, 12.0]
+    amplitude_mv: [0.05, 5.0]
+    noise_mv: [0.0, 0.50]
+
+model:
+  z_morph: 32
+  z_rhythm: 16
+  condition_dim: 5
+  hidden_dim: 256
+  depth: 6
+  fourier_features: 24
+  num_fwave: 3
+  output_mode: structured
+  baseline_mode: low_frequency
+  fwave_mode: centered
+  rhythm_mode: beatwise_rpeak_offset_calibrated_integrated
+  rhythm_smoothing_kernel: 1
+  max_rhythm_beats: 48
+  min_heart_hz: 0.35
+  max_heart_hz: 4.0
+  min_fwave_hz: 3.0
+  max_fwave_hz: 12.0
+
+  # The correction is capped at 0.025 normalized units = 0.125 mV.
+  waveform_refiner_channels: 64
+  waveform_refiner_depth: 5
+  waveform_refiner_max_amplitude: 0.025
+
+  # Smoothly suppress the residual around phase 0 mod 2pi.  A width of 0.12
+  # protects the R centre and principal QRS slopes while leaving the remainder
+  # of each beat available for low-amplitude refinement.
+  waveform_refiner_qrs_protection_width_cycles: 0.12
+  waveform_refiner_qrs_protection_strength: 1.0
+
+loss:
+  waveform_l1: 1.0
+  mrstft: 0.75
+  kl: 0.0
+  phase_ode: 0.0
+  fwave_ode: 0.0
+  rhythm_condition: 0.0
+  fwave_condition: 0.0
+  fwave_supervision: 0.0
+  baseline_smooth: 0.0
+  rhythm_rmssd: 0.0
+  rhythm_pnn50: 0.0
+  rhythm_lag1: 0.0
+  rhythm_delta_std: 0.0
+
+  # The frozen V5.3 components already define the morphology.  V5.5b trains
+  # the residual with direct anchor, band-energy, and magnitude constraints.
+  qrs_prominence: 0.0
+  extreme_amplitude: 0.05
+  ventricular_fwave_ratio: 0.0
+  qrs_anchor_consistency: 2.0
+  residual_fwave_band_rms: 1.0
+  residual_rms: 0.20
+  residual_total_variation: 0.10
+
+  # Condition-aligned prior samples replace the V5.5 batch-marginal objective.
+  prior_spectral_moment: 0.0
+  prior_conditioned_spectral_moment: 0.25
+
+  qrs_baseline_window_samples: 101
+  morphology_loss_scale: 0.20
+  amplitude_scale_mv: 5.0
+  sample_rate_hz: 250.0
+  residual_fwave_band_low_hz: 3.0
+  residual_fwave_band_high_hz: 12.0
+  kl_warmup_epochs: 1
+  physics_start_epoch: 0
+  physics_warmup_epochs: 1
+  stft_fft_sizes: [64, 128, 256, 512]
+
+train:
+  epochs: 15
+  batch_size: 16
+  learning_rate: 0.00005
+  weight_decay: 0.0001
+  num_workers: 0
+  grad_clip: 2.0
+  amp: true
+  validate_every: 1
+  save_every: 5
+  selection_start_epoch: 1
+  scheduler_factor: 0.5
+  scheduler_patience: 2
+  minimum_learning_rate: 0.000002
+  early_stopping_patience: 5
+
+  # Fixed prior draws and the paper's independent signal-feature extractor are
+  # used each epoch for checkpoint selection.
+  prior_validation_samples: 0
+  condition_validation_samples: 256
+  condition_validation_seed_offset: 120000
+  condition_validation_scales:
+    mean_hr: 2.0
+    rr_cv: 0.03
+    fwave_hz: 0.02
+
+  trainable_parameter_prefixes:
+    - generator.waveform_refiner
+
+  selection_loss_weights:
+    waveform_l1: 0.10
+    mrstft: 0.10
+    prior_conditioned_spectral_moment: 0.50
+    condition_consistency: 0.50
+    qrs_anchor_consistency: 0.25
+    residual_fwave_band_rms: 0.25
+
+generation:
+  num_samples: 2000
+  batch_size: 32

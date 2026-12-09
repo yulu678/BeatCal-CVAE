@@ -1,0 +1,60 @@
+seed: 42
+experiment_name: mvp_full
+output_dir: runs/mvp_full
+
+data:
+  root: data/processed/ltafdb
+  target_fs: 250
+  duration_seconds: 10.0
+  amplitude_scale_mv: 5.0
+  condition_ranges:
+    mean_hr: [35.0, 220.0]
+    rr_cv: [0.0, 0.60]
+    fwave_hz: [3.0, 12.0]
+    amplitude_mv: [0.05, 5.0]
+    noise_mv: [0.0, 0.50]
+
+model:
+  z_morph: 32
+  z_rhythm: 16
+  condition_dim: 5
+  hidden_dim: 256
+  depth: 6
+  fourier_features: 24
+  num_fwave: 3
+  output_mode: structured
+  min_heart_hz: 0.50
+  max_heart_hz: 3.67
+  min_fwave_hz: 3.0
+  max_fwave_hz: 12.0
+
+loss:
+  waveform_l1: 1.0
+  mrstft: 0.50
+  kl: 0.001
+  phase_ode: 0.10
+  fwave_ode: 0.05
+  rhythm_condition: 0.10
+  fwave_condition: 0.05
+  fwave_supervision: 0.20
+  baseline_smooth: 0.01
+  kl_warmup_epochs: 15
+  physics_start_epoch: 10
+  physics_warmup_epochs: 20
+  stft_fft_sizes: [64, 128, 256, 512]
+
+train:
+  epochs: 100
+  batch_size: 16
+  learning_rate: 0.0002
+  weight_decay: 0.0001
+  num_workers: 0
+  grad_clip: 5.0
+  amp: true
+  validate_every: 1
+  save_every: 10
+
+generation:
+  num_samples: 256
+  batch_size: 32
+

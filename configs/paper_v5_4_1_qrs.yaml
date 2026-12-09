@@ -1,0 +1,111 @@
+seed: 42
+experiment_name: v5_4_1_qrs_screen
+output_dir: runs/paper_v5_4_1_qrs/screen/seed_42
+
+data:
+  root: data/processed/ltafdb
+  target_fs: 250
+  duration_seconds: 10.0
+  amplitude_scale_mv: 5.0
+  condition_ranges:
+    mean_hr: [35.0, 220.0]
+    rr_cv: [0.0, 0.60]
+    fwave_hz: [3.0, 12.0]
+    amplitude_mv: [0.05, 5.0]
+    noise_mv: [0.0, 0.50]
+
+model:
+  z_morph: 32
+  z_rhythm: 16
+  condition_dim: 5
+  hidden_dim: 256
+  depth: 6
+  fourier_features: 24
+  num_fwave: 3
+  output_mode: structured
+  baseline_mode: low_frequency
+  fwave_mode: centered
+  rhythm_mode: beatwise_rpeak_offset_calibrated_integrated
+  rhythm_smoothing_kernel: 1
+  max_rhythm_beats: 48
+  min_heart_hz: 0.35
+  max_heart_hz: 4.0
+  min_fwave_hz: 3.0
+  max_fwave_hz: 12.0
+
+  # The complete V5.4 generator is loaded first.  V5.4.1 adds only a bounded
+  # non-attenuating QRS correction and a learned upright/inverted orientation.
+  ventricular_gain_max: 4.0
+  ventricular_correction_gain_max: 2.5
+  ventricular_polarity_mode: learned
+  ventricular_polarity_temperature: 0.50
+  ventricular_fwave_ratio_floor: 2.0
+  ventricular_ratio_calibration_max_gain: 6.0
+  fwave_amplitude_modulation_depth: 0.12
+  fwave_frequency_modulation_hz: 0.15
+  fwave_modulation_min_hz: 0.08
+  fwave_modulation_max_hz: 0.30
+
+loss:
+  waveform_l1: 1.0
+  mrstft: 0.50
+  kl: 0.0
+  phase_ode: 0.0
+  fwave_ode: 0.0
+  rhythm_condition: 0.0
+  fwave_condition: 0.0
+  fwave_supervision: 0.0
+  baseline_smooth: 0.0
+  rhythm_rmssd: 0.0
+  rhythm_pnn50: 0.0
+  rhythm_lag1: 0.0
+  rhythm_delta_std: 0.0
+  qrs_prominence: 1.25
+  qrs_prominence_quantiles: 1.50
+  qrs_polarity: 0.50
+  extreme_amplitude: 0.50
+  ventricular_fwave_ratio: 0.10
+  use_qrs_morphology_targets: true
+  qrs_distribution_quantiles: [0.10, 0.50, 0.90]
+  qrs_under_amplitude_weight: 2.0
+  ventricular_fwave_ratio_floor: 2.0
+  qrs_baseline_window_samples: 101
+  morphology_loss_scale: 0.20
+  amplitude_scale_mv: 5.0
+  kl_warmup_epochs: 1
+  physics_start_epoch: 0
+  physics_warmup_epochs: 1
+  stft_fft_sizes: [64, 128, 256, 512]
+
+train:
+  epochs: 8
+  batch_size: 16
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  num_workers: 0
+  grad_clip: 2.0
+  amp: true
+  validate_every: 1
+  save_every: 2
+  selection_start_epoch: 2
+  scheduler_factor: 0.5
+  scheduler_patience: 2
+  minimum_learning_rate: 0.000005
+  early_stopping_patience: 4
+
+  # Everything inherited from V5.4, including its gain and f-wave adapters,
+  # is frozen.  Four newly introduced tensors are trainable.
+  trainable_parameter_prefixes:
+    - generator.ventricular_correction_gain_parameters
+    - generator.ventricular_polarity_parameters
+  selection_loss_weights:
+    waveform_l1: 0.50
+    mrstft: 0.25
+    qrs_prominence: 0.75
+    qrs_prominence_quantiles: 1.00
+    qrs_polarity: 0.25
+    extreme_amplitude: 0.25
+
+generation:
+  num_samples: 2000
+  batch_size: 32

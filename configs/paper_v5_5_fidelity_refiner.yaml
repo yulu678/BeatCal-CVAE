@@ -1,0 +1,103 @@
+seed: 42
+experiment_name: v5_5_fidelity_refiner_screen
+output_dir: runs/paper_v5_5_fidelity_refiner/screen/seed_42
+
+data:
+  root: data/processed/ltafdb
+  target_fs: 250
+  duration_seconds: 10.0
+  amplitude_scale_mv: 5.0
+  condition_ranges:
+    mean_hr: [35.0, 220.0]
+    rr_cv: [0.0, 0.60]
+    fwave_hz: [3.0, 12.0]
+    amplitude_mv: [0.05, 5.0]
+    noise_mv: [0.0, 0.50]
+
+model:
+  z_morph: 32
+  z_rhythm: 16
+  condition_dim: 5
+  hidden_dim: 256
+  depth: 6
+  fourier_features: 24
+  num_fwave: 3
+  output_mode: structured
+  baseline_mode: low_frequency
+  fwave_mode: centered
+  rhythm_mode: beatwise_rpeak_offset_calibrated_integrated
+  rhythm_smoothing_kernel: 1
+  max_rhythm_beats: 48
+  min_heart_hz: 0.35
+  max_heart_hz: 4.0
+  min_fwave_hz: 3.0
+  max_fwave_hz: 12.0
+
+  # Pulse2Pulse-inspired local waveform refinement. The branch receives the
+  # physiological components and R-anchored phase, and can add only a bounded
+  # residual to the unchanged V5.3 structured waveform.
+  waveform_refiner_channels: 64
+  waveform_refiner_depth: 5
+  waveform_refiner_max_amplitude: 0.10
+
+loss:
+  waveform_l1: 1.0
+  mrstft: 0.75
+  kl: 0.0
+  phase_ode: 0.0
+  fwave_ode: 0.0
+  rhythm_condition: 0.0
+  fwave_condition: 0.0
+  fwave_supervision: 0.0
+  baseline_smooth: 0.0
+  rhythm_rmssd: 0.0
+  rhythm_pnn50: 0.0
+  rhythm_lag1: 0.0
+  rhythm_delta_std: 0.0
+  qrs_prominence: 0.25
+  extreme_amplitude: 0.10
+  ventricular_fwave_ratio: 0.0
+  residual_rms: 0.02
+  residual_total_variation: 0.01
+  prior_spectral_moment: 0.50
+  qrs_baseline_window_samples: 101
+  morphology_loss_scale: 0.20
+  amplitude_scale_mv: 5.0
+  kl_warmup_epochs: 1
+  physics_start_epoch: 0
+  physics_warmup_epochs: 1
+  stft_fft_sizes: [64, 128, 256, 512]
+
+train:
+  epochs: 20
+  batch_size: 16
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  num_workers: 0
+  grad_clip: 2.0
+  amp: true
+  validate_every: 1
+  save_every: 5
+  selection_start_epoch: 3
+  scheduler_factor: 0.5
+  scheduler_patience: 3
+  minimum_learning_rate: 0.000002
+  early_stopping_patience: 8
+  prior_validation_samples: 256
+  prior_validation_seed_offset: 90000
+
+  # Preserve the entire V5.3 physiological generator and optimize only the
+  # zero-initialized waveform residual branch.
+  trainable_parameter_prefixes:
+    - generator.waveform_refiner
+  selection_loss_weights:
+    waveform_l1: 0.25
+    mrstft: 0.25
+    prior_spectral_moment: 1.0
+    qrs_prominence: 0.10
+    extreme_amplitude: 0.10
+
+generation:
+  num_samples: 2000
+  batch_size: 32
+

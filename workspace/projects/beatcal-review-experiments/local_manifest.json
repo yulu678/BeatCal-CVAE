@@ -1,0 +1,9 @@
+[
+ {"name":"Real AFDB","path":"E:/Code/Pinn/af_pinn_gen_research/data/processed/afdb/external/signals.npy","scale":5,"fs":250},
+ {"name":"BeatCal-CVAE","path":"E:/Code/Pinn/af_pinn_gen_research/runs/paper_v5_3_curriculum/rpeak_offset_full/seed_42/generated_afdb_matched.npz"},
+ {"name":"AF-ECGSYN","path":"E:/Code/Pinn/af_pinn_gen_research/runs/comparison_baselines/ecgsyn/seed_42/generated_afdb_matched.npz"},
+ {"name":"Conditional CVAE","path":"E:/Code/Pinn/af_pinn_gen_research/runs/paper_ablations/plain_cvae/seed_42/generated_afdb_matched.npz"},
+ {"name":"Conditional WGAN-GP","path":"E:/Code/Pinn/af_pinn_gen_research/runs/comparison_baselines/wgan_gp/seed_42/generated_afdb_matched.npz"},
+ {"name":"Pulse2Pulse","path":"E:/Code/Pinn/af_pinn_gen_research/paper_material_import/chapter5_external_seed42/pulse2pulse_es200/seed_42/generated_afdb_matched.npz"},
+ {"name":"SSSD-ECG","path":"E:/Code/Pinn/af_pinn_gen_research/paper_material_import/chapter5_external_seed42/sssd_ecg/seed_42/generated_afdb_matched.npz"}
+]

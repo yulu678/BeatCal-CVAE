@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "af-pinn-gen"
+version = "0.1.0"
+description = "Controllable atrial-fibrillation ECG generation with a conditional CVAE-PINN"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24",
+  "scipy>=1.10",
+  "pandas>=2.0",
+  "PyYAML>=6.0",
+  "wfdb>=4.1",
+  "requests>=2.31",
+  "tqdm>=4.66",
+  "matplotlib>=3.7",
+  "scikit-learn>=1.3",
+  "torch>=2.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "ruff>=0.4"]
+
+[project.scripts]
+afpinn-preprocess = "af_pinn_gen.data.preprocess:main"
+afpinn-train = "af_pinn_gen.train:main"
+afpinn-generate = "af_pinn_gen.generate:main"
+afpinn-evaluate = "af_pinn_gen.evaluate:main"
+afpinn-physics = "af_pinn_gen.evaluate_physics:main"
+afpinn-tstr = "af_pinn_gen.train_tstr:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+

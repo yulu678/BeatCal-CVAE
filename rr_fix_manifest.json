@@ -1,0 +1,24 @@
+{
+  "protocol_version": 2,
+  "local_tests_platform": "Windows",
+  "linux_server_verified": false,
+  "files_sha256": {
+    "src/af_pinn_gen/data/signal_features.py": "9a26a122ba59fac59331f2503fb220b9fd6f8cea8f63044148d33b1ae4967130",
+    "src/af_pinn_gen/data/preprocess.py": "09c6a0863d9422308e0e474f537883eb45a6224ad22b23936b1420db61d100a8",
+    "src/af_pinn_gen/data/dataset.py": "deb136630bc78abcaf3b04aa11d18ecdcca6322974e877a5599db56514d6e0bf",
+    "src/af_pinn_gen/losses.py": "e95cd476d5e777192c10179e42d5b40a990dda19c2f5a4e0fb456c6a6314ba70",
+    "scripts/prepare_rhythm_targets.py": "889dcfa48ce6b3032f0ef1f129486541e35634bbf2446c06122c3b785697fd2d",
+    "scripts/analyze_rhythm_coverage.py": "6019898fc408583b5a2e293fcd86979bdc3b09750bcefd8b2a69624fb98c89ea",
+    "scripts/build_final_paper_package.py": "deed13327bb3f4278a3e5d8a5953eb43816ab70db1fce9ed05caa47a37ab9944",
+    "scripts/diagnose_rhythm_realization.py": "8b0cdcec33f52d9009720b3e1c63c3d9da4c13c5a981dd49ee9175074e9b0a1b",
+    "scripts/plot_chapter5_multimodel.py": "7921e8d062a135423921fd804bcf01aaf772f8a4cbbfe2f0cd55019a62293a94",
+    "scripts/prepare_paper12_data.py": "a079e2712ee29f64fb8dbb96986d159fda79ab7325086661cb1c9937c1c4f6a2",
+    "tests/test_features.py": "730f06a1e246a00f0b0ae3f8702ceb6e2ded54cab6b30c7401ac8d5585260acf",
+    "tests/test_rr_supervision.py": "54488da7cc79e2eac15dd642def6dd05bdbe3e3b984aef238f1850613c0ed889",
+    "tests/test_prepare_rhythm_targets.py": "cff27ff194e69f785121be706c3f3627cfae4dffb1394b28efec5872ff4373d4",
+    "tests/test_rr_evaluation.py": "bb1611f393fc786dfb7b7d1984ea05e1119aee79fbefc317ffebc7aa8fcb0a92",
+    "tests/test_chapter5_multimodel_plots.py": "eeff0722ea952bb6b067099f3971164cbdeef5ffc59376a5912d55db4d313250",
+    "docs/rr_adjacency_fix.md": "414ef0dddb0871406534471d17ff00fd8926f80bebfac4cf2d3bea5a644911db",
+    "docs/rr_adjacency_linux.md": "71eaf184b2481d53c4488755185dfe3da1bd1c11eddbb57a031de3f7574e4eb3"
+  }
+}

@@ -1,0 +1,68 @@
+seed: 42
+experiment_name: paper_ablation
+output_dir: runs/paper_ablations/full/seed_42
+
+data:
+  root: data/processed/ltafdb
+  target_fs: 250
+  duration_seconds: 10.0
+  amplitude_scale_mv: 5.0
+  condition_ranges:
+    mean_hr: [35.0, 220.0]
+    rr_cv: [0.0, 0.60]
+    fwave_hz: [3.0, 12.0]
+    amplitude_mv: [0.05, 5.0]
+    noise_mv: [0.0, 0.50]
+
+model:
+  z_morph: 32
+  z_rhythm: 16
+  condition_dim: 5
+  hidden_dim: 256
+  depth: 6
+  fourier_features: 24
+  num_fwave: 3
+  output_mode: structured
+  baseline_mode: low_frequency
+  fwave_mode: centered
+  rhythm_mode: calibrated_integrated
+  rhythm_smoothing_kernel: 101
+  min_heart_hz: 0.35
+  max_heart_hz: 5.0
+  min_fwave_hz: 3.0
+  max_fwave_hz: 12.0
+
+loss:
+  waveform_l1: 1.0
+  mrstft: 0.50
+  kl: 0.003
+  phase_ode: 0.01
+  fwave_ode: 0.01
+  rhythm_condition: 0.05
+  fwave_condition: 0.02
+  fwave_supervision: 0.20
+  baseline_smooth: 0.01
+  kl_warmup_epochs: 10
+  physics_start_epoch: 0
+  physics_warmup_epochs: 15
+  stft_fft_sizes: [64, 128, 256, 512]
+
+train:
+  epochs: 50
+  batch_size: 16
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  num_workers: 0
+  grad_clip: 5.0
+  amp: true
+  validate_every: 1
+  save_every: 10
+  selection_start_epoch: 15
+  scheduler_factor: 0.5
+  scheduler_patience: 5
+  minimum_learning_rate: 0.000001
+  early_stopping_patience: 15
+
+generation:
+  num_samples: 2000
+  batch_size: 32

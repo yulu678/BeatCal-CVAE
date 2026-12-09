@@ -1,0 +1,19 @@
+{
+  "pulse2pulse": {
+    "repo": "vlbthambawita/Pulse2Pulse",
+    "commit": "f28e4b792e79c503b8b7e0912be9d304a3a7177b",
+    "files": {
+      "pulse2pulse.py": "93273ea470c82cd90d7f705c1000e464bfa3e16f7d7733bb817c5bb6cbdbe78b",
+      "LICENSE": "8f56e0a848cdb298c9b997c7d97188ebddb3d123c857684c660b6661abece712"
+    }
+  },
+  "sssd_ecg": {
+    "repo": "AI4HealthUOL/SSSD-ECG",
+    "commit": "324f908eec20890768669f64bce0591db9b8a5f4",
+    "files": {
+      "SSSD_ECG.py": "43e91a64a3a2edbb49b1bf54f8373585637d213e73e22c9a5c2e0692881c8a03",
+      "S4Model.py": "14abb0aa9813f702e3cc7b722cc07218036e36384ebb1a74cbe2aef82410608a",
+      "LICENSE": "acbae46c8da8d9602f4d605953907214ebc8dbbee766fd47e009c2c2b1e10d04"
+    }
+  }
+}

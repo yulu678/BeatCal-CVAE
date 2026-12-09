@@ -1,0 +1,9 @@
+{
+  "local_cpu_tests_passed": 8,
+  "real_server_comparison_executed": false,
+  "files_sha256": {
+    "scripts/compare_beatcal_dynamic_ablation.py": "42d80eb65619f69067e85b5e1e307b6ca64aad36823230e81ff3a87692a74824",
+    "tests/test_dynamic_ablation_comparison.py": "8d556ddec73b7f8e45bdd795c852ff256ca436b049e17d4955c6993956247c5f",
+    "docs/beatcal_dynamic_ablation_comparison.md": "2c78dd6a164b392a0a34f984c5ea3d2535eadcd542959f8df4d2489142198be3"
+  }
+}

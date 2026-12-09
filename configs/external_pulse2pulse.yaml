@@ -1,0 +1,48 @@
+seed: 42
+experiment_name: pulse2pulse_official
+output_dir: runs/external_baselines/pulse2pulse/seed_42
+external_repo: external/Pulse2Pulse
+
+data:
+  root: data/processed/ltafdb
+  split: train
+  validation_split: val
+  target_fs: 250
+  duration_seconds: 10.0
+  amplitude_scale_mv: 5.0
+
+model:
+  # Published Pulse2Pulse default. Only num_channels and sequence length are
+  # adapted by our loader for the single-lead 2500-sample experiment.
+  model_size: 50
+  num_channels: 1
+  upsample: true
+
+train:
+  # The official repository uses 4000 epochs. For this larger paper dataset,
+  # use a 200-epoch cap and validation-only early stopping.
+  epochs: 200
+  batch_size: 32
+  learning_rate: 0.0001
+  betas: [0.5, 0.9]
+  critic_steps: 5
+  gradient_penalty: 10.0
+  num_workers: 0
+  checkpoint_interval: 10
+  # Full checkpoints are ~2.4 GB. best.pt and the rolling latest.pt are enough
+  # for paper generation and resuming; do not retain epoch_*.pt archives.
+  save_epoch_checkpoints: false
+  logging_interval: 50
+  validation_interval: 10
+  validation_samples: 256
+  validation_batch_size: 64
+  # Patience is measured in epochs: four validation checks at interval 10.
+  early_stopping_patience: 40
+  early_stopping_min_delta: 0.0
+  # null means all batches. Override with a small integer only for smoke tests.
+  max_batches: null
+
+generate:
+  num_samples: 2000
+  batch_size: 64
+
